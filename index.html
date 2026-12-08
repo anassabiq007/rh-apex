@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>APEX DIGITAL FBS-ANEXE — Grille d’évaluation RH</title>
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <main class="page">
+    <header class="head">
+      <img src="assets/apex-logo.png" alt="Apex Digital" class="logo-apex">
+      <div class="titles">
+        <h1>DIGITAL APX — GRILLE D’ÉVALUATION RH</h1>
+      </div>
+      <img src="assets/uib-logo.jpg" alt="Université Internationale Bleue" class="logo-uib">
+    </header>
+
+    <!-- Commandes : choisir, ajouter, supprimer et enregistrer -->
+    <nav class="toolbar">
+      <select id="fiche" aria-label="Choisir la fiche du candidat"></select>
+      <button type="button" id="ajouter">+ Ajouter</button>
+      <button type="button" id="supprimer">Supprimer</button>
+      <a href="export.php" class="export">Exporter Excel</a>
+      <span id="status" role="status"></span>
+      <button type="button" id="pdf">Export PDF</button>
+      <button type="submit" form="form" id="enregistrer">Enregistrer</button>
+    </nav>
+
+    <form id="form" autocomplete="off">
+
+      <section>
+        <h2>1. Informations du candidat</h2>
+        <div class="infos">
+          <label class="cell"><b>Nom et prénom :</b><input type="text" name="nom"></label>
+          <div class="cell"><b>Date de l’entretien :</b>
+            <span class="date">
+              <input type="text" name="jour" maxlength="2" inputmode="numeric" aria-label="Jour"> /
+              <input type="text" name="mois" maxlength="2" inputmode="numeric" aria-label="Mois"> /
+              <input type="text" name="annee" maxlength="4" inputmode="numeric" aria-label="Année" class="year">
+            </span>
+          </div>
+          <label class="cell"><b>Recruteur :</b><input type="text" name="recruteur"></label>
+          <div class="cell"><b>Poste demandé :</b>
+            <label class="check"><input type="checkbox" name="poste_media"> Media</label>
+            <label class="check"><input type="checkbox" name="poste_events"> Responsable des événements</label>
+          </div>
+          <label class="cell"><b>Disponibilité hebdomadaire :</b><input type="text" name="disponibilite"></label>
+          <div class="cell"><b>Expérience pertinente :</b>
+            <label class="check"><input type="checkbox" name="exp_oui" data-group="exp"> Oui</label>
+            <label class="check"><input type="checkbox" name="exp_non" data-group="exp"> Non</label>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>2. Évaluation des compétences</h2>
+        <p class="hint">Attribuer une note de 1 à 5 pour chaque critère : 1 = insuffisant • 2 = faible • 3 =
+          satisfaisant • 4 = très bien • 5 = excellent. Score pondéré = (note ÷ 5) × poids.</p>
+        <table class="grid scores">
+          <thead>
+            <tr>
+              <th>Critère</th>
+              <th>Poids</th>
+              <th>Éléments à observer</th>
+              <th>Note / 5</th>
+              <th>Score pondéré</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-poids="20">
+              <td>Motivation et engagement</td>
+              <td>20 %</td>
+              <td>Intérêt réel pour Digital APX, implication et envie de contribuer.</td>
+              <td><select name="note1" class="note" aria-label="Note : Motivation et engagement"></select></td>
+              <td><output>____</output> / 100</td>
+            </tr>
+            <tr data-poids="20">
+              <td>Compétences liées au poste</td>
+              <td>20 %</td>
+              <td>Outils et savoir-faire Media ou méthodes d’organisation événementielle.</td>
+              <td><select name="note2" class="note" aria-label="Note : Compétences liées au poste"></select></td>
+              <td><output>____</output> / 100</td>
+            </tr>
+            <tr data-poids="15">
+              <td>Communication</td>
+              <td>15 %</td>
+              <td>Clarté des réponses, écoute et capacité à transmettre une idée.</td>
+              <td><select name="note3" class="note" aria-label="Note : Communication"></select></td>
+              <td><output>____</output> / 100</td>
+            </tr>
+            <tr data-poids="15">
+              <td>Créativité et initiative</td>
+              <td>15 %</td>
+              <td>Propositions pertinentes, autonomie et capacité à prendre des initiatives.</td>
+              <td><select name="note4" class="note" aria-label="Note : Créativité et initiative"></select></td>
+              <td><output>____</output> / 100</td>
+            </tr>
+            <tr data-poids="15">
+              <td>Organisation et gestion du temps</td>
+              <td>15 %</td>
+              <td>Priorisation, respect des délais et gestion des imprévus.</td>
+              <td><select name="note5" class="note" aria-label="Note : Organisation et gestion du temps"></select></td>
+              <td><output>____</output> / 100</td>
+            </tr>
+            <tr data-poids="15">
+              <td>Travail en équipe et responsabilité</td>
+              <td>15 %</td>
+              <td>Collaboration, fiabilité et sens des responsabilités.</td>
+              <td><select name="note6" class="note" aria-label="Note : Travail en équipe et responsabilité"></select>
+              </td>
+              <td><output>____</output> / 100</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>TOTAL</td>
+              <td>100 %</td>
+              <td></td>
+              <td></td>
+              <td><output id="total">____</output> / 100</td>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+
+      <section>
+        <h2>3. Questions et mise en situation</h2>
+        <table class="grid questions">
+          <thead>
+            <tr>
+              <th>Question / exercice pratique</th>
+              <th>Résumé de la réponse / éléments observés</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Question de motivation : Pourquoi souhaitez-vous rejoindre Digital APX et occuper ce poste ?</td>
+              <td><textarea name="reponse_motivation" rows="3"
+                  aria-label="Réponse à la question de motivation"></textarea></td>
+            </tr>
+            <tr>
+              <td>Question métier : Media — Comment promouvoir un workshop sur Instagram ?<br>Événements — Comment
+                organiser un workshop de 50 étudiants en deux semaines ?</td>
+              <td><textarea name="reponse_metier" rows="3" aria-label="Réponse à la question métier"></textarea></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>4. Synthèse et décision RH</h2>
+        <table class="grid synthese">
+          <thead>
+            <tr>
+              <th>Points forts</th>
+              <th>Points à améliorer</th>
+              <th>Décision finale</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><textarea name="points_forts" rows="4" aria-label="Points forts"></textarea></td>
+              <td><textarea name="points_ameliorer" rows="4" aria-label="Points à améliorer"></textarea></td>
+              <td>
+                <label class="check"><input type="checkbox" name="retenu" data-group="decision"> Retenu(e)</label>
+                <label class="check"><input type="checkbox" name="attente" data-group="decision"> En attente</label>
+                <label class="check"><input type="checkbox" name="non_retenu" data-group="decision"> Non
+                  retenu(e)</label>
+                <label class="comment"><b>Commentaire :</b><textarea name="commentaire" rows="2"></textarea></label>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </form>
+    <button type="button" id="pdfTout">Exporter tout en PDF</button>
+    <footer>APEX DIGITAL FBS-ANEXE • Responsable d'Innovation et Technologies</footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
