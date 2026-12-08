@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>APEX DIGITAL FBS-ANEXE — Grille d’évaluation RH</title>
+  <title>APEX DIGITAL FBS-ANNEXE — Grille d’évaluation RH</title>
   <link rel="icon" href="assets/favicon.ico">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -25,9 +25,9 @@
       <select id="fiche" aria-label="Choisir la fiche du candidat"></select>
       <button type="button" id="ajouter">+ Ajouter</button>
       <button type="button" id="supprimer">Supprimer</button>
-      <a href="export.php" class="export">Exporter Excel</a>
+      <button type="button" id="excel">Exporter Excel</button>
       <span id="status" role="status"></span>
-      <button type="button" id="pdf">Export PDF</button>
+      <button type="button" id="pdf">PDF</button>
       <button type="submit" form="form" id="enregistrer">Enregistrer</button>
     </nav>
 
@@ -178,8 +178,10 @@
         </table>
       </section>
     </form>
+
     <button type="button" id="pdfTout">Exporter tout en PDF</button>
-    <footer>APEX DIGITAL FBS-ANEXE • Responsable d'Innovation et Technologies</footer>
+
+    <footer>DIGITAL APX • Responsable d'Innovation et de Technologies</footer>
   </main>
 
   <script src="script.js"></script>

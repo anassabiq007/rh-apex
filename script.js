@@ -44,15 +44,21 @@ function activer(oui) {
   for (const id of ['fiche', 'supprimer', 'enregistrer']) document.getElementById(id).disabled = !oui;
 }
 
-// Envoie une demande à PHP
-async function envoyer(method, corps) {
-  const reponse = await fetch('api.php', {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(corps)
-  });
-  if (!reponse.ok) throw new Error();
-  return reponse.json();
+// Stockage dans le navigateur (localStorage), sans PHP
+const CLE = 'digital-apx-fiches';
+
+function lireStockage() {
+  return JSON.parse(localStorage.getItem(CLE) || '{}');
+}
+
+async function envoyer(method, { id, data }) {
+  const toutes = lireStockage();
+  if (id === null) id = Math.max(0, ...Object.keys(toutes).map(Number)) + 1;
+  else if (!toutes[id]) throw new Error();
+  if (method === 'DELETE') delete toutes[id];
+  else toutes[id] = data;
+  localStorage.setItem(CLE, JSON.stringify(toutes));
+  return { id };
 }
 
 function lireFormulaire() {
@@ -76,13 +82,12 @@ function afficher(id) {
   modifie = false;
   activer(id !== '');
   calculer();
+  message('');
 }
 
-async function charger() {
+function charger() {
   try {
-    const reponse = await fetch('api.php', { cache: 'no-store' });
-    if (!reponse.ok) throw new Error();
-    fiches = await reponse.json();
+    fiches = lireStockage();
     courante = Object.keys(fiches)[0] || '';
     majListe();
     afficher(courante);
@@ -90,7 +95,7 @@ async function charger() {
     // On bloque la saisie pour ne pas écraser des fiches existantes
     activer(false);
     document.getElementById('ajouter').disabled = true;
-    message('Erreur : lancez le projet avec PHP (voir README).', true);
+    message('Erreur : le stockage du navigateur est inaccessible.', true);
   }
 }
 
@@ -117,7 +122,7 @@ form.addEventListener('submit', async e => {
     majListe();
     message('Enregistré ✔');
   } catch {
-    message('Échec de l’enregistrement. Vérifiez que PHP est lancé.', true);
+    message('Échec de l’enregistrement. Stockage du navigateur indisponible ou plein.', true);
   }
 });
 
@@ -132,7 +137,7 @@ document.getElementById('ajouter').addEventListener('click', async e => {
     majListe();
     afficher(courante);
   } catch {
-    message('Échec de l’ajout. Vérifiez que PHP est lancé.', true);
+    message('Échec de l’ajout. Stockage du navigateur indisponible ou plein.', true);
   }
   e.target.disabled = false;
 });
@@ -148,7 +153,7 @@ document.getElementById('supprimer').addEventListener('click', async () => {
     majListe();
     afficher(courante);
   } catch {
-    message('Échec de la suppression. Vérifiez que PHP est lancé.', true);
+    message('Échec de la suppression. Stockage du navigateur indisponible ou plein.', true);
   }
 });
 
@@ -161,10 +166,13 @@ fiche.addEventListener('change', () => {
   afficher(fiche.value);
 });
 
-// export pdf 
+window.addEventListener('beforeunload', e => { if (modifie) e.preventDefault(); });
+
+charger();
+
 document.getElementById('pdf').addEventListener('click', () => {
   const titre = document.title;
-  document.title = fiche.selectedOptions[0]?.textContent || titre; // nom du PDF
+  document.title = fiche.selectedOptions[0]?.textContent || titre;
   window.print();
   document.title = titre;
 });
@@ -235,6 +243,44 @@ document.getElementById('pdfTout').addEventListener('click', () => {
   window.print();
 });
 
-window.addEventListener('beforeunload', e => { if (modifie) e.preventDefault(); });
+// Exporter toutes les fiches enregistrées vers Excel (CSV)
+document.getElementById('excel').addEventListener('click', () => {
+  if (!Object.keys(fiches).length) return alert('Aucune fiche à exporter.');
+  if (modifie && !confirm('Les changements non enregistrés ne seront pas exportés. Continuer ?')) return;
 
-charger();
+  const lignes = [['Fiche', 'Nom et prénom', 'Date de l’entretien', 'Recruteur', 'Poste demandé',
+    'Disponibilité hebdomadaire', 'Expérience pertinente',
+    'Motivation et engagement / 5', 'Compétences liées au poste / 5', 'Communication / 5',
+    'Créativité et initiative / 5', 'Organisation et gestion du temps / 5', 'Travail en équipe et responsabilité / 5',
+    'TOTAL / 100', 'Question de motivation', 'Question métier',
+    'Points forts', 'Points à améliorer', 'Décision finale', 'Commentaire']];
+  const poids = [20, 20, 15, 15, 15, 15];
+
+  for (const [id, f] of Object.entries(fiches)) {
+    const coches = liste => Object.keys(liste).filter(cle => f[cle]).map(cle => liste[cle]).join(', ');
+    const notes = poids.map((p, i) => f['note' + (i + 1)] || '');
+    const total = notes.some(Boolean) ? notes.reduce((somme, n, i) => somme + Number(n) / 5 * poids[i], 0) : '';
+    const date = [f.jour, f.mois, f.annee].some(Boolean) ? [f.jour, f.mois, f.annee].join('/') : '';
+
+    lignes.push([id, f.nom, date, f.recruteur,
+      coches({ poste_media: 'Media', poste_events: 'Responsable des événements' }),
+      f.disponibilite, coches({ exp_oui: 'Oui', exp_non: 'Non' }),
+      ...notes, total, f.reponse_motivation, f.reponse_metier, f.points_forts, f.points_ameliorer,
+      coches({ retenu: 'Retenu(e)', attente: 'En attente', non_retenu: 'Non retenu(e)' }),
+      f.commentaire]);
+  }
+
+  // Guillemets + protection contre les formules Excel
+  const cellule = v => {
+    let texte = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(texte)) texte = "'" + texte;
+    return '"' + texte.replace(/"/g, '""') + '"';
+  };
+  const csv = '\uFEFF' + lignes.map(l => l.map(cellule).join(';')).join('\r\n');
+
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  lien.download = 'candidats.csv';
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
+});
